@@ -56,14 +56,12 @@ export default function HeroCarousel() {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const [animating, setAnimating] = useState<'next' | 'prev' | null>(null);
-  const [displayed, setDisplayed] = useState(0);
 
   const goTo = useCallback((index: number, direction: 'next' | 'prev') => {
     if (animating) return;
     setAnimating(direction);
     setCurrent(index);
     setTimeout(() => {
-      setDisplayed(index);
       setAnimating(null);
     }, 500);
   }, [animating]);

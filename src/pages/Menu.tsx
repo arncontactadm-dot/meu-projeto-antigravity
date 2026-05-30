@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Search, ShoppingCart, Check } from 'lucide-react';
+import { Search, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
-import { playCartSound } from '../utils/audio';
 
 export const PIZZAS = [
   { id: 1,  nome: 'Mussarela',           ingredientes: ['mussarela'],                                                              preco: 37.0 },
@@ -94,21 +93,9 @@ export const getPizzaImg = (id: number) => PIZZA_IMAGES[id] ?? FALLBACK_IMGS[id 
 
 const PRICE_FILTERS = ['Todos', 'Bebidas', 'R$ 37', 'R$ 38', 'R$ 39', 'R$ 40', 'R$ 41', 'R$ 42'];
 
-interface CartItem {
-  id: number;
-  name: string;
-  size: string;
-  border: string;
-  quantity: number;
-  price: number;
-  img: string;
-  observation?: string;
-}
-
 export default function Menu() {
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('Todos');
-  const [added, setAdded] = useState<number | null>(null);
 
   const filtered = PIZZAS.filter(p => {
     const matchSearch =
@@ -124,30 +111,6 @@ export default function Menu() {
                      
     return matchSearch && matchCat;
   });
-
-  const addToCart = (item: typeof PIZZAS[0]) => {
-    const saved = localStorage.getItem('cartItems');
-    const cart: CartItem[] = saved ? JSON.parse(saved) : [];
-    const existing = cart.find(c => c.id === item.id);
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      cart.push({
-        id: item.id,
-        name: item.nome,
-        size: 'Grande',
-        border: 'Sem borda',
-        quantity: 1,
-        price: item.preco,
-        img: getPizzaImg(item.id),
-      });
-    }
-    localStorage.setItem('cartItems', JSON.stringify(cart));
-    window.dispatchEvent(new Event('cartUpdated'));
-    playCartSound();
-    setAdded(item.id);
-    setTimeout(() => setAdded(null), 1500);
-  };
 
   return (
     <div className="space-y-4">

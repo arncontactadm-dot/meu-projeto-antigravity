@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShoppingCart } from 'lucide-react';
-import { useState } from 'react';
 import { PIZZAS, getPizzaImg } from './Menu';
 import HeroCarousel from '../components/HeroCarousel';
-import { playCartSound } from '../utils/audio';
 
 const DESTAQUES = [
   PIZZAS.find(p => p.id === 29)!,
@@ -12,46 +10,7 @@ const DESTAQUES = [
   PIZZAS.find(p => p.id === 15)!,
 ];
 
-interface CartItem {
-  id: number;
-  name: string;
-  size: string;
-  border: string;
-  quantity: number;
-  price: number;
-  img: string;
-  observation?: string;
-}
-
 export default function Home() {
-  const [added, setAdded] = useState<number | null>(null);
-
-  const addToCart = (e: React.MouseEvent, item: typeof PIZZAS[0]) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const saved = localStorage.getItem('cartItems');
-    const cart: CartItem[] = saved ? JSON.parse(saved) : [];
-    const existing = cart.find(c => c.id === item.id);
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      cart.push({
-        id: item.id,
-        name: item.nome,
-        size: 'Grande',
-        border: 'Sem borda',
-        quantity: 1,
-        price: item.preco,
-        img: getPizzaImg(item.id),
-      });
-    }
-    localStorage.setItem('cartItems', JSON.stringify(cart));
-    window.dispatchEvent(new Event('cartUpdated'));
-    playCartSound();
-    setAdded(item.id);
-    setTimeout(() => setAdded(null), 1500);
-  };
-
   return (
     <div className="space-y-6 sm:space-y-10">
 

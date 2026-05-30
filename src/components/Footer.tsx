@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Clock, Phone, MessageCircle } from 'lucide-react';
+import { Clock, Phone, MessageCircle } from 'lucide-react';
 
 export default function Footer() {
   return (

@@ -1,4 +1,4 @@
-import { MessageCircle, Phone, Mail } from 'lucide-react';
+import { MessageCircle, Phone } from 'lucide-react';
 
 export default function Contact() {
   return (
