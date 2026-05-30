@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 
+let audioCtx: AudioContext | null = null;
+
 export default function WhatsAppPopup() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
@@ -9,20 +11,31 @@ export default function WhatsAppPopup() {
   // Som de notificação via Web Audio API (sem arquivo externo)
   const playNotificationSound = useCallback(() => {
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioCtx = new AudioContextClass();
+      }
+      
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
       const playTone = (freq: number, start: number, duration: number, volume = 0.3) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(audioCtx.destination);
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
-        gain.gain.setValueAtTime(0, ctx.currentTime + start);
-        gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + start + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + duration);
-        osc.start(ctx.currentTime + start);
-        osc.stop(ctx.currentTime + start + duration);
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + start);
+        gain.gain.setValueAtTime(0, audioCtx.currentTime + start);
+        gain.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + start + duration);
+        osc.start(audioCtx.currentTime + start);
+        osc.stop(audioCtx.currentTime + start + duration);
       };
+      
       // Dois bipes suaves — estilo notificação de chat
       playTone(880, 0, 0.12);
       playTone(1100, 0.15, 0.18);

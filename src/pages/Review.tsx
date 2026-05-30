@@ -200,7 +200,7 @@ export default function Review() {
             <div className="grid grid-cols-[80px_1fr]">
               <span className="font-bold">Endereço:</span>
               <span>
-                {checkout.cep && <>📮 CEP: {checkout.cep}<br /></>}
+                {checkout.cep && <>CEP: {checkout.cep}<br /></>}
                 {checkout.address}, {checkout.number}
                 {checkout.complement && `, ${checkout.complement}`}
                 <br />
