@@ -1,27 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, ArrowLeft } from 'lucide-react';
-
-interface PaymentData {
-  method: 'pix' | 'money' | 'card';
-  cardType: 'credit' | 'debit';
-  needChange: boolean;
-  changeFor: string;
-}
-
-const DEFAULT_PAYMENT: PaymentData = {
-  method: 'pix',
-  cardType: 'credit',
-  needChange: false,
-  changeFor: ''
-};
+import {
+  getPaymentData,
+  hasCartItems,
+  hasPaymentData,
+  hasSavedCheckoutData,
+  savePaymentData,
+} from '../utils/order-storage';
+import type { PaymentData } from '../utils/order-storage';
+import { sanitizeSingleLine } from '../utils/security';
 
 export default function Payment() {
   const navigate = useNavigate();
-  const [data, setData] = useState<PaymentData>(() => {
-    const saved = localStorage.getItem('paymentData');
-    return saved ? JSON.parse(saved) : DEFAULT_PAYMENT;
-  });
+  const [data, setData] = useState<PaymentData>(getPaymentData);
+
+  useEffect(() => {
+    if (!hasCartItems()) {
+      navigate('/carrinho', { replace: true });
+      return;
+    }
+
+    if (!hasSavedCheckoutData()) navigate('/checkout', { replace: true });
+  }, [navigate]);
 
   const handleMethodChange = (method: 'pix' | 'money' | 'card') => {
     setData(prev => ({ ...prev, method }));
@@ -36,11 +37,12 @@ export default function Payment() {
   };
 
   const handleChangeFor = (changeFor: string) => {
-    setData(prev => ({ ...prev, changeFor }));
+    setData(prev => ({ ...prev, changeFor: sanitizeSingleLine(changeFor, 40) }));
   };
 
   const handleContinue = () => {
-    localStorage.setItem('paymentData', JSON.stringify(data));
+    if (!hasPaymentData(data)) return;
+    savePaymentData(data);
     navigate('/revisao');
   };
 
@@ -172,6 +174,7 @@ export default function Payment() {
 
         <button
           onClick={handleContinue}
+          disabled={!hasPaymentData(data)}
           className="w-full bg-primary hover:bg-primary-light text-white py-4 px-6 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary/20 text-base"
         >
           Ver resumo do pedido

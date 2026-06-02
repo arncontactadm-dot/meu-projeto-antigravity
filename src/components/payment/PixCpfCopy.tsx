@@ -5,6 +5,8 @@ import { paymentConfig } from '../../config/payment-config';
 export function PixCpfCopy() {
   const [copied, setCopied] = useState(false);
 
+  if (!paymentConfig.pix.cpf) return null;
+
   const handleCopy = () => {
     navigator.clipboard.writeText(paymentConfig.pix.cpf);
     setCopied(true);

@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Star, Minus, Plus, ShoppingCart, ArrowLeft } from 'lucide-react';
-import { PIZZAS, getPizzaImg } from './Menu';
+import { PIZZAS, getPizzaImg } from '../data/products';
 import { playCartSound } from '../utils/audio';
+import { getCartItems, saveCartItems } from '../utils/order-storage';
+import type { CartItem } from '../utils/order-storage';
+import { sanitizeSingleLine } from '../utils/security';
 
 const SIZES = [
   { label: 'Broto', basePrice: 27.0 },
@@ -15,46 +18,46 @@ const BORDER_EXTRAS: Record<string, number> = {
   'Cheddar': 8,
 };
 
-interface CartItem {
-  id: number;
-  name: string;
-  size: string;
-  border: string;
-  quantity: number;
-  price: number;
-  img: string;
-  observation?: string;
-}
-
 export default function ProductDetail() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const product = PIZZAS.find(p => p.id === Number(id)) ?? PIZZAS[0];
+  const productId = Number.parseInt(id ?? '', 10);
+  const product =
+    Number.isInteger(productId) && productId > 0 ? PIZZAS.find(p => p.id === productId) : undefined;
+
+  useEffect(() => {
+    if (!product) navigate('/cardapio', { replace: true });
+  }, [navigate, product]);
 
   const [size, setSize] = useState('Grande');
   const [edge, setEdge] = useState('Sem borda');
   const [quantity, setQuantity] = useState(1);
   const [obs, setObs] = useState('');
 
-  const isBebida = (product as any).categoria === 'Bebidas';
+  if (!product) return null;
+
+  const isBebida = product.categoria === 'Bebidas';
 
   const basePrice = isBebida ? product.preco : (size === 'Broto' ? 27.0 : product.preco);
   const unitPrice = +(basePrice + (isBebida ? 0 : BORDER_EXTRAS[edge])).toFixed(2);
   const totalPrice = +(unitPrice * quantity).toFixed(2);
 
   const addToCart = () => {
-    const saved = localStorage.getItem('cartItems');
-    const cart: CartItem[] = saved ? JSON.parse(saved) : [];
-    
+    const cart: CartItem[] = getCartItems();
+    const safeObs = sanitizeSingleLine(obs, 300);
+
     const keyIndexSize = isBebida ? 0 : Math.max(0, SIZES.findIndex(s => s.label === size));
     const keyIndexEdge = isBebida ? 0 : Math.max(0, Object.keys(BORDER_EXTRAS).indexOf(edge));
-    const key = product.id * 1000 + keyIndexSize * 10 + keyIndexEdge;
+    const observationKey = safeObs ? crypto.randomUUID() : '';
+    const key = `${product.id}-${keyIndexSize}-${keyIndexEdge}-${observationKey}`;
 
     const existing = cart.find(c => c.id === key);
     if (existing) {
       existing.quantity += quantity;
-      if (obs) {
-        existing.observation = existing.observation ? `${existing.observation}, ${obs}` : obs;
+      if (safeObs) {
+        existing.observation = existing.observation
+          ? sanitizeSingleLine(`${existing.observation}, ${safeObs}`, 300)
+          : safeObs;
       }
     } else {
       cart.push({
@@ -65,10 +68,10 @@ export default function ProductDetail() {
         quantity,
         price: unitPrice,
         img: getPizzaImg(product.id),
-        observation: obs || undefined,
+        observation: safeObs || undefined,
       });
     }
-    localStorage.setItem('cartItems', JSON.stringify(cart));
+    saveCartItems(cart);
     window.dispatchEvent(new Event('cartUpdated'));
     playCartSound();
     navigate('/carrinho');

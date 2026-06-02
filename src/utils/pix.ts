@@ -3,6 +3,8 @@ export function formatStr(id: string, value: string): string {
   return `${id}${length}${value}`;
 }
 
+import { clampPixAmount, isValidPixKey, sanitizePixField } from './security';
+
 export function generatePixPayload(
   pixKey: string,
   merchantName: string,
@@ -10,6 +12,20 @@ export function generatePixPayload(
   txid: string,
   amount: number
 ): string {
+  if (!isValidPixKey(pixKey)) {
+    throw new Error('Chave PIX inválida');
+  }
+
+  const safeAmount = clampPixAmount(amount);
+  if (safeAmount <= 0) {
+    throw new Error('Valor PIX inválido');
+  }
+
+  const safeMerchantName = sanitizePixField(merchantName, 25);
+  const safeMerchantCity = sanitizePixField(merchantCity, 15);
+  if (!safeMerchantName || !safeMerchantCity) {
+    throw new Error('Dados do recebedor PIX inválidos');
+  }
   const payloadFormat = formatStr('00', '01');
   
   const gui = formatStr('00', 'br.gov.bcb.pix');
@@ -19,13 +35,14 @@ export function generatePixPayload(
   const merchantCategoryCode = formatStr('52', '0000');
   const transactionCurrency = formatStr('53', '986');
   
-  const transactionAmount = formatStr('54', amount.toFixed(2));
+  const transactionAmount = formatStr('54', safeAmount.toFixed(2));
   const countryCode = formatStr('58', 'BR');
   
-  const name = formatStr('59', merchantName.substring(0, 25));
-  const city = formatStr('60', merchantCity.substring(0, 15));
-  
-  const refLabel = formatStr('05', txid || '***');
+  const name = formatStr('59', safeMerchantName);
+  const city = formatStr('60', safeMerchantCity);
+
+  const cleanTxId = (txid || '***').replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || '***';
+  const refLabel = formatStr('05', cleanTxId);
   const additionalDataField = formatStr('62', refLabel);
 
   const payloadStr = payloadFormat + merchantAccountInformation + merchantCategoryCode + transactionCurrency + transactionAmount + countryCode + name + city + additionalDataField + '6304';

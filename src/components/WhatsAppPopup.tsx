@@ -1,8 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import { getWhatsAppContactUrl } from '../utils/whatsapp-contact';
 
 let audioCtx: AudioContext | null = null;
+
+type AudioContextConstructor = typeof AudioContext;
+type AudioWindow = Window &
+  typeof globalThis & {
+    webkitAudioContext?: AudioContextConstructor;
+  };
 
 export default function WhatsAppPopup() {
   const [isOpen, setIsOpen] = useState(false);
@@ -12,7 +19,8 @@ export default function WhatsAppPopup() {
   const playNotificationSound = useCallback(() => {
     try {
       if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        const audioWindow = window as AudioWindow;
+        const AudioContextClass = audioWindow.AudioContext || audioWindow.webkitAudioContext;
         if (!AudioContextClass) return;
         audioCtx = new AudioContextClass();
       }
@@ -39,7 +47,7 @@ export default function WhatsAppPopup() {
       // Dois bipes suaves — estilo notificação de chat
       playTone(880, 0, 0.12);
       playTone(1100, 0.15, 0.18);
-    } catch (_) {
+    } catch {
       // silencia erros de autoplay
     }
   }, []);
@@ -56,7 +64,7 @@ export default function WhatsAppPopup() {
 
   if (location.pathname !== '/') return null;
 
-  const waLink = 'https://wa.me/5511948492388?text=Ol%C3%A1!%20Quero%20fazer%20um%20pedido%20%F0%9F%8D%95';
+  const waLink = getWhatsAppContactUrl();
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
@@ -114,14 +122,16 @@ export default function WhatsAppPopup() {
             </div>
 
             {/* CTA */}
-            <a
-              href={waLink}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-center w-full bg-black hover:bg-neutral-800 text-white font-bold py-2.5 rounded-xl transition-all duration-300 hover:scale-[1.02] text-sm shadow-md"
-            >
-              Iniciar conversa →
-            </a>
+            {waLink ? (
+              <a
+                href={waLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center w-full bg-black hover:bg-neutral-800 text-white font-bold py-2.5 rounded-xl transition-all duration-300 hover:scale-[1.02] text-sm shadow-md"
+              >
+                Iniciar conversa →
+              </a>
+            ) : null}
           </div>
 
           {/* Arrow */}

@@ -1,93 +1,47 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircle, Edit3 } from 'lucide-react';
 import { PixPaymentReceipt } from '../components/payment/PixPaymentReceipt';
 import { WhatsAppService } from '../services/whatsapp.service';
 import type { OrderDetails } from '../services/whatsapp.service';
-
-interface CartItem {
-  id: string | number;
-  name: string;
-  price: number;
-  quantity: number;
-  size?: string;
-  border?: string;
-  observation?: string;
-}
-
-interface CheckoutData {
-  name: string;
-  whatsapp: string;
-  deliveryType: 'delivery' | 'takeaway';
-  cep: string;
-  address: string;
-  number: string;
-  complement: string;
-  neighborhood: string;
-  reference: string;
-}
-
-interface PaymentData {
-  method: 'pix' | 'money' | 'card';
-  cardType: 'credit' | 'debit';
-  needChange: boolean;
-  changeFor: string;
-}
-
-const DEFAULT_CART: CartItem[] = [
-  { id: '1', name: 'Calabresa Especial', price: 54.90, quantity: 1, size: 'Média', border: 'Cheddar' },
-  { id: '2', name: '4 Queijos', price: 59.90, quantity: 1, size: 'Grande', border: 'Sem borda' },
-  { id: '3', name: 'Coca-Cola 2L', price: 14.90, quantity: 1 }
-];
-
-const DEFAULT_CHECKOUT: CheckoutData = {
-  name: 'Alan Cardoso',
-  whatsapp: '(98) 99123-4567',
-  deliveryType: 'delivery',
-  cep: '65000-000',
-  address: 'Rua das Palmeiras',
-  number: '123',
-  complement: 'Apto 101',
-  neighborhood: 'Centro',
-  reference: 'Próximo ao Supermercado Mateus'
-};
-
-const DEFAULT_PAYMENT: PaymentData = {
-  method: 'money',
-  cardType: 'credit',
-  needChange: true,
-  changeFor: 'R$ 150,00'
-};
+import {
+  computeCartSubtotal,
+  computeDeliveryTax,
+  computeOrderTotal,
+} from '../utils/order-totals';
+import {
+  clearOrderStorage,
+  getCartItems,
+  getCheckoutData,
+  getCurrentOrderId,
+  getPaymentData,
+  hasSavedCheckoutData,
+  hasSavedPaymentData,
+  openExternalSafely,
+} from '../utils/order-storage';
 
 export default function Review() {
   const navigate = useNavigate();
 
-  const [cartItems] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem('cartItems');
-    return saved ? JSON.parse(saved) : DEFAULT_CART;
-  });
+  const [cartItems] = useState(getCartItems);
+  const [checkout] = useState(getCheckoutData);
+  const [payment] = useState(getPaymentData);
+  const [orderNumber] = useState(getCurrentOrderId);
+  const hasValidCheckout = hasSavedCheckoutData();
+  const canReview = cartItems.length > 0 && hasValidCheckout && hasSavedPaymentData();
 
-  const [checkout] = useState<CheckoutData>(() => {
-    const saved = localStorage.getItem('checkoutData');
-    return saved ? JSON.parse(saved) : DEFAULT_CHECKOUT;
-  });
+  useEffect(() => {
+    if (!canReview) {
+      const fallback = cartItems.length === 0 ? '/carrinho' : hasValidCheckout ? '/pagamento' : '/checkout';
+      navigate(fallback, { replace: true });
+    }
+  }, [canReview, cartItems.length, hasValidCheckout, navigate]);
 
-  const [payment] = useState<PaymentData>(() => {
-    const saved = localStorage.getItem('paymentData');
-    return saved ? JSON.parse(saved) : DEFAULT_PAYMENT;
-  });
+  if (!canReview) return null;
 
-  const [orderNumber] = useState<number>(() => {
-    const saved = sessionStorage.getItem('currentOrderId');
-    if (saved) return parseInt(saved, 10);
-    const newId = Math.floor(10000 + Math.random() * 90000);
-    sessionStorage.setItem('currentOrderId', newId.toString());
-    return newId;
-  });
-
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const deliveryTax = checkout.deliveryType === 'delivery' ? 7.00 : 0.00;
-  const total = subtotal + deliveryTax;
+  const subtotal = computeCartSubtotal(cartItems);
+  const deliveryTax = computeDeliveryTax(checkout.deliveryType, cartItems.length);
+  const total = computeOrderTotal(subtotal, deliveryTax);
 
   const orderDetails: OrderDetails = {
     orderId: orderNumber,
@@ -103,12 +57,16 @@ export default function Review() {
   };
 
   const clearCartAndSend = () => {
-    localStorage.removeItem('cartItems');
-    localStorage.removeItem('checkoutData');
-    localStorage.removeItem('paymentData');
-    sessionStorage.removeItem('currentOrderId');
+    let whatsappUrl: string;
+    try {
+      whatsappUrl = WhatsAppService.buildOrderMessage(orderDetails);
+    } catch {
+      return;
+    }
+
+    clearOrderStorage();
     window.dispatchEvent(new Event('cartUpdated'));
-    window.open(WhatsAppService.buildOrderMessage(orderDetails), '_blank', 'noreferrer');
+    openExternalSafely(whatsappUrl);
     navigate('/');
   };
 

@@ -1,31 +1,20 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trash2, ArrowLeft, ShoppingBag } from 'lucide-react';
-
-interface CartItem {
-  id: number;
-  name: string;
-  size: string;
-  border: string;
-  quantity: number;
-  price: number;
-  img: string;
-  observation?: string;
-}
+import { computeCartSubtotal, computeDeliveryTax, computeOrderTotal } from '../utils/order-totals';
+import { getCartItems, saveCartItems } from '../utils/order-storage';
+import { isSafeImageUrl } from '../utils/security';
 
 export default function Cart() {
   const navigate = useNavigate();
-  const [items, setItems] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem('cartItems');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [items, setItems] = useState(getCartItems);
 
   useEffect(() => {
-    localStorage.setItem('cartItems', JSON.stringify(items));
+    saveCartItems(items);
     window.dispatchEvent(new Event('cartUpdated'));
   }, [items]);
 
-  const updateQuantity = (id: number, delta: number) => {
+  const updateQuantity = (id: string | number, delta: number) => {
     setItems(prev =>
       prev
         .map(item => item.id === id ? { ...item, quantity: item.quantity + delta } : item)
@@ -33,13 +22,13 @@ export default function Cart() {
     );
   };
 
-  const removeItem = (id: number) => {
+  const removeItem = (id: string | number) => {
     setItems(prev => prev.filter(item => item.id !== id));
   };
 
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const deliveryTax = items.length > 0 ? 7.00 : 0.00;
-  const total = subtotal + deliveryTax;
+  const subtotal = computeCartSubtotal(items);
+  const deliveryTax = computeDeliveryTax('delivery', items.length);
+  const total = computeOrderTotal(subtotal, deliveryTax);
 
   const handleCheckout = () => {
     navigate('/checkout');
@@ -86,7 +75,7 @@ export default function Cart() {
         {items.map(item => (
           <div key={item.id} className="flex gap-3 p-3 sm:p-4 items-start">
             {/* Image */}
-            {item.img && (item.img.startsWith('http') || item.img.startsWith('/')) ? (
+            {item.img && isSafeImageUrl(item.img) ? (
               <img
                 src={item.img}
                 alt={item.name}

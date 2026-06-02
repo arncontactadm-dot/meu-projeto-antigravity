@@ -1,7 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Clock, Phone, MessageCircle } from 'lucide-react';
+import { paymentConfig } from '../config/payment-config';
+import { formatWhatsAppDisplay, getWhatsAppContactUrl } from '../utils/whatsapp-contact';
 
 export default function Footer() {
+  const whatsappUrl = getWhatsAppContactUrl();
+  const whatsappLabel = paymentConfig.whatsapp.isConfigured
+    ? formatWhatsAppDisplay(paymentConfig.whatsapp.phoneDigits)
+    : null;
   return (
     <footer className="bg-dark-card border-t border-dark-border mt-auto pt-10 pb-6">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -21,12 +27,12 @@ export default function Footer() {
             <p className="text-light-muted text-xs leading-relaxed mb-4 font-medium">Amo Pizza!</p>
 
             <div className="flex items-center gap-3">
-              <a href="#" className="w-8 h-8 rounded-full bg-dark flex items-center justify-center text-light-muted hover:text-secondary hover:bg-dark-border transition-colors">
+              <span className="w-8 h-8 rounded-full bg-dark flex items-center justify-center text-light-muted" aria-hidden="true">
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
-              </a>
-              <a href="#" className="w-8 h-8 rounded-full bg-dark flex items-center justify-center text-light-muted hover:text-secondary hover:bg-dark-border transition-colors">
+              </span>
+              <span className="w-8 h-8 rounded-full bg-dark flex items-center justify-center text-light-muted" aria-hidden="true">
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg>
-              </a>
+              </span>
             </div>
           </div>
 
@@ -62,7 +68,13 @@ export default function Footer() {
             <ul className="space-y-3">
               <li className="flex items-center gap-2 text-xs text-light-muted">
                 <MessageCircle className="w-3.5 h-3.5 text-secondary shrink-0" />
-                <a href="https://wa.me/5511948492388" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">(11) 94849-2388</a>
+                {whatsappUrl && whatsappLabel ? (
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                    {whatsappLabel}
+                  </a>
+                ) : (
+                  <span>WhatsApp indisponível</span>
+                )}
               </li>
               <li className="flex items-center gap-2 text-xs text-light-muted">
                 <Phone className="w-3.5 h-3.5 text-secondary shrink-0" />

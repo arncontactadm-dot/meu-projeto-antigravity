@@ -1,44 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Store, ArrowLeft } from 'lucide-react';
-
-interface CheckoutData {
-  name: string;
-  whatsapp: string;
-  deliveryType: 'delivery' | 'takeaway';
-  cep: string;
-  address: string;
-  number: string;
-  complement: string;
-  neighborhood: string;
-  reference: string;
-}
-
-const DEFAULT_CHECKOUT: CheckoutData = {
-  name: '',
-  whatsapp: '',
-  deliveryType: 'delivery',
-  cep: '',
-  address: '',
-  number: '',
-  complement: '',
-  neighborhood: '',
-  reference: '',
-};
+import {
+  getCheckoutData,
+  hasCartItems,
+  hasCheckoutData,
+  saveCheckoutData,
+} from '../utils/order-storage';
+import type { CheckoutData } from '../utils/order-storage';
+import { sanitizeSingleLine } from '../utils/security';
 
 const inputClass =
   'w-full bg-dark border border-dark-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-primary transition-colors placeholder-light-muted';
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const [data, setData] = useState<CheckoutData>(() => {
-    const saved = localStorage.getItem('checkoutData');
-    const parsed = saved ? JSON.parse(saved) : {};
-    return { ...DEFAULT_CHECKOUT, ...parsed };
-  });
+  const [data, setData] = useState<CheckoutData>(getCheckoutData);
 
   const [loadingCep, setLoadingCep] = useState(false);
   const [cepError, setCepError] = useState('');
+
+  useEffect(() => {
+    if (!hasCartItems()) navigate('/carrinho', { replace: true });
+  }, [navigate]);
 
   const set = (field: keyof CheckoutData, value: string) =>
     setData(prev => ({ ...prev, [field]: value }));
@@ -85,15 +69,15 @@ export default function Checkout() {
           setData(prev => ({
             ...prev,
             cep: formatted,
-            address: result.logradouro || prev.address,
-            neighborhood: result.bairro || prev.neighborhood,
+            address: sanitizeSingleLine(String(result.logradouro ?? ''), 160) || prev.address,
+            neighborhood: sanitizeSingleLine(String(result.bairro ?? ''), 120) || prev.neighborhood,
           }));
           setTimeout(() => {
             const numInput = document.getElementById('number-input');
             if (numInput) (numInput as HTMLInputElement).focus();
           }, 50);
         }
-      } catch (err) {
+      } catch {
         setCepError('Erro ao buscar CEP');
       } finally {
         setLoadingCep(false);
@@ -103,7 +87,8 @@ export default function Checkout() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    localStorage.setItem('checkoutData', JSON.stringify(data));
+    if (!hasCheckoutData(data)) return;
+    saveCheckoutData(data);
     navigate('/pagamento');
   };
 

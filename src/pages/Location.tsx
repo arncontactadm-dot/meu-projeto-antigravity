@@ -1,6 +1,12 @@
 import { MapPin, Clock, Navigation, Phone, MessageCircle } from 'lucide-react';
+import { paymentConfig } from '../config/payment-config';
+import { formatWhatsAppDisplay, getWhatsAppContactUrl } from '../utils/whatsapp-contact';
 
 export default function Location() {
+  const whatsappUrl = getWhatsAppContactUrl();
+  const whatsappLabel = paymentConfig.whatsapp.isConfigured
+    ? formatWhatsAppDisplay(paymentConfig.whatsapp.phoneDigits)
+    : null;
   return (
     <div className="max-w-6xl mx-auto">
       
@@ -29,7 +35,7 @@ export default function Location() {
             <a 
               href="https://www.google.com/maps/search/?api=1&query=Rua+Los+Angeles+645+Jd+Angelica+Carapicuiba+SP"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 text-secondary hover:text-secondary-dark text-sm font-medium mt-4 transition-colors"
             >
               <Navigation className="w-4 h-4" />
@@ -47,9 +53,13 @@ export default function Location() {
                 <MessageCircle className="w-4 h-4 text-[#25D366] shrink-0" />
                 <div>
                   <p className="text-light-muted text-xs mb-0.5">WhatsApp / Celular</p>
-                  <a href="https://wa.me/5511948492388" target="_blank" rel="noreferrer" className="text-white font-bold hover:text-[#25D366] transition-colors">
-                    (11) 94849-2388
-                  </a>
+                  {whatsappUrl && whatsappLabel ? (
+                    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-white font-bold hover:text-[#25D366] transition-colors">
+                      {whatsappLabel}
+                    </a>
+                  ) : (
+                    <span className="text-light-muted">Indisponível</span>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -102,7 +112,7 @@ export default function Location() {
               }}
               allowFullScreen={true}
               loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
+              referrerPolicy="strict-origin-when-cross-origin"
               title="Bom Sabor Pizzaria Localização"
               className="w-full h-full rounded-xl opacity-90 hover:opacity-100 transition-all duration-300"
             />

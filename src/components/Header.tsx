@@ -1,22 +1,16 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ShoppingCart, MapPin, MessageCircle, X, Menu } from 'lucide-react';
 import { useState, useEffect } from 'react';
-
-interface CartItem {
-  id: number;
-  price: number;
-  quantity: number;
-  observation?: string;
-}
+import { getCartItems } from '../utils/order-storage';
+import { paymentConfig } from '../config/payment-config';
+import { formatWhatsAppDisplay, getWhatsAppContactUrl } from '../utils/whatsapp-contact';
 
 export default function Header() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const getCartData = () => {
-    const saved = localStorage.getItem('cartItems');
-    if (!saved) return { count: 0, total: 0 };
-    const items: CartItem[] = JSON.parse(saved);
+    const items = getCartItems();
     const count = items.reduce((sum, i) => sum + i.quantity, 0);
     const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
     return { count, total };
@@ -34,10 +28,10 @@ export default function Header() {
     };
   }, []);
 
-  // Close menu on route change
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location]);
+  const whatsappUrl = getWhatsAppContactUrl();
+  const whatsappLabel = paymentConfig.whatsapp.isConfigured
+    ? formatWhatsAppDisplay(paymentConfig.whatsapp.phoneDigits)
+    : '';
 
   const navLinks = [
     { to: '/', label: 'Início' },
@@ -134,6 +128,7 @@ export default function Header() {
                 <Link
                   key={l.to}
                   to={l.to}
+                  onClick={() => setMenuOpen(false)}
                   className={`flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-medium transition-colors ${location.pathname === l.to ? 'bg-primary/10 text-secondary border border-primary/20' : 'text-light-muted hover:text-white hover:bg-dark-border'}`}
                 >
                   {l.label}
@@ -142,15 +137,17 @@ export default function Header() {
             </nav>
 
             <div className="p-4 border-t border-dark-border space-y-3">
-              <a
-                href="https://wa.me/5511948492388"
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center justify-center gap-2 bg-[#25D366] text-white py-3 rounded-xl font-bold text-sm"
-              >
-                <MessageCircle className="w-4 h-4" />
-                (11) 94849-2388
-              </a>
+              {whatsappUrl ? (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 bg-[#25D366] text-white py-3 rounded-xl font-bold text-sm"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  {whatsappLabel}
+                </a>
+              ) : null}
               <div className="flex items-center gap-2 text-xs text-light-muted px-1">
                 <MapPin className="w-3 h-3 shrink-0" />
                 R. Los Angeles, 645 – Jd. Angélica, Carapicuíba/SP

@@ -1,6 +1,12 @@
 import { MessageCircle, Phone } from 'lucide-react';
+import { paymentConfig } from '../config/payment-config';
+import { formatWhatsAppDisplay, getWhatsAppContactUrl } from '../utils/whatsapp-contact';
 
 export default function Contact() {
+  const whatsappUrl = getWhatsAppContactUrl();
+  const whatsappLabel = paymentConfig.whatsapp.isConfigured
+    ? formatWhatsAppDisplay(paymentConfig.whatsapp.phoneDigits)
+    : null;
   return (
     <div className="max-w-5xl mx-auto">
       
@@ -23,9 +29,13 @@ export default function Contact() {
             <div>
               <h3 className="text-lg font-bold text-white mb-1">WhatsApp</h3>
               <p className="text-light-muted mb-2">Para pedidos e atendimento rápido.</p>
-              <a href="https://wa.me/5511948492388" target="_blank" rel="noreferrer" className="text-xl font-bold text-white hover:text-[#25D366] transition-colors">
-                (11) 94849-2388
-              </a>
+              {whatsappUrl && whatsappLabel ? (
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-xl font-bold text-white hover:text-[#25D366] transition-colors">
+                  {whatsappLabel}
+                </a>
+              ) : (
+                <p className="text-sm text-light-muted">Configure VITE_WHATSAPP_PHONE no ambiente.</p>
+              )}
             </div>
           </div>
 
@@ -69,15 +79,17 @@ export default function Contact() {
               <textarea rows={5} placeholder="Como podemos ajudar?" className="w-full bg-dark border border-dark-border rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary resize-none transition-colors"></textarea>
             </div>
 
-            <a
-              href="https://wa.me/5511948492388"
-              target="_blank"
-              rel="noreferrer"
-              className="w-full bg-[#25D366] hover:bg-[#1ebe57] text-white py-4 px-6 rounded-xl font-bold transition-all shadow-lg flex items-center justify-center gap-2"
-            >
-              <MessageCircle className="w-5 h-5" />
-              Chamar no WhatsApp
-            </a>
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-[#25D366] hover:bg-[#1ebe57] text-white py-4 px-6 rounded-xl font-bold transition-all shadow-lg flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-5 h-5" />
+                Chamar no WhatsApp
+              </a>
+            ) : null}
           </form>
         </div>
 

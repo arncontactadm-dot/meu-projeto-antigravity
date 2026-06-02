@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { PixQrCode } from './PixQrCode';
 import { PixCopyPaste } from './PixCopyPaste';
 import { PixCpfCopy } from './PixCpfCopy';
@@ -13,24 +13,24 @@ interface PixPaymentReceiptProps {
 }
 
 export function PixPaymentReceipt({ order, onSend }: PixPaymentReceiptProps) {
-  const [payload, setPayload] = useState('');
+  const payload = useMemo(() => {
+    if (!paymentConfig.pix.isConfigured) return '';
 
-  useEffect(() => {
     try {
       const txId = generateTxId(order.orderId);
-      
-      // Cria o payload PIX verdadeiro
-      const generated = generatePixPayload(
+
+      return generatePixPayload(
         paymentConfig.pix.key,
         paymentConfig.pix.merchantName,
         paymentConfig.pix.merchantCity,
         txId,
-        order.total
+        order.total,
       );
-      
-      setPayload(generated);
     } catch (err) {
-      console.error("Erro ao gerar PIX payload", err);
+      if (import.meta.env.DEV) {
+        console.error('Erro ao gerar PIX payload', err);
+      }
+      return '';
     }
   }, [order.orderId, order.total]);
 
@@ -39,7 +39,13 @@ export function PixPaymentReceipt({ order, onSend }: PixPaymentReceiptProps) {
       <div className="text-center mb-5">
         <h3 className="font-bold text-sm tracking-wide text-gray-800 uppercase">Pagamento: PIX</h3>
       </div>
-      
+
+      {!paymentConfig.pix.isConfigured && (
+        <p className="text-center text-xs text-red-600 mb-4">
+          PIX indisponível no momento. Entre em contato pelo WhatsApp para concluir o pedido.
+        </p>
+      )}
+
       {payload && (
         <div className="animate-in fade-in duration-500">
           <PixQrCode payload={payload} />
